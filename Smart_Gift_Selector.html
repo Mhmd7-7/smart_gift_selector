@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Gift Selector</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Nunito+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE everyday: a student project site, friendly and clear
+   IDEA a gift tag hanging from a ribbon: the tree's chosen branch is the ribbon, the result is the tag
+   PICTURE the live decision tree, its path lighting up as you answer, ending in a gift tag
+   COLOUR white ground, ribbon red #d7263d dominant band, ink plum #241a20, blush #ffe3e7 support, gold #f2b705 accent
+   TYPE Poppins 600/700 display + Nunito Sans text, JetBrains Mono for code
+   LAYOUT laptop: questions left, tree + tag right; phone: title, tree, questions, tag */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#18121a);--ink:light-dark(#241a20,#f6eef1);--soft:light-dark(#5d4f57,#c9bcc3);--red:light-dark(#d7263d,#ef4a5f);--blush:light-dark(#ffe3e7,#3a2129);--paper:light-dark(#fbf5f6,#221a20);--line:light-dark(#ead9dd,#3d2f37);--gold:#f2b705;--brand:#d7263d;--dim:light-dark(#cbbcc2,#54454d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 'Nunito Sans',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Poppins,Arial,sans-serif;line-height:1.1;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:600;margin-bottom:14px}
+h3{font-size:20px;font-weight:600}
+p{margin:0 0 12px;max-width:68ch}
+a{color:inherit}
+code,.mono{font-family:'JetBrains Mono','Courier New',monospace;font-size:15px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+.lead{color:var(--soft);font-size:18px}
+nav{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;padding:0 max(5vw,16px)}
+nav .wrap{display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap;min-height:60px}
+nav b{font-family:Poppins,Arial,sans-serif;font-weight:600;font-size:18px;margin-right:auto;display:flex;align-items:center;gap:10px}
+nav a{color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:8px 0;opacity:.9}
+nav a:hover{opacity:1;text-decoration:underline}
+.hero{background:var(--brand);color:#fff;padding-bottom:110px}
+.hero p{color:#ffe9ec;font-size:18px;margin-top:14px}
+.tool{margin-top:-80px}
+.tool .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,36px);box-shadow:0 18px 40px -28px #24101a66}
+.q{margin-bottom:22px}
+.q h3{font-size:17px;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font:600 16px 'Nunito Sans',Arial,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.chips button:hover{border-color:var(--red)}
+.chips button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.chips button:focus-visible,.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{font:600 15px 'Nunito Sans',Arial,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.side{display:flex;flex-direction:column;gap:18px}
+.fig{position:relative;min-height:380px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.tag{position:relative;background:var(--blush);border-radius:16px 16px 16px 16px;padding:20px 22px 18px 34px}
+.tag::before{content:"";position:absolute;left:12px;top:22px;width:10px;height:10px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 2px var(--red)}
+.tag h3{font-size:26px;margin:2px 0 8px}
+.tag small{display:block;color:var(--soft);font-size:14px}
+.gifts{list-style:none;margin:10px 0 0;padding:0}
+.gifts li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px dashed var(--dim)}
+.gifts li span:last-child{white-space:nowrap;font-weight:700}
+.note{font-size:14px;color:var(--soft)}
+.grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:22px}
+.step{background:var(--paper);border-radius:16px;padding:18px}
+.step b{display:block;font-family:Poppins,Arial,sans-serif;color:var(--red);font-size:15px;margin-bottom:4px}
+.step p{font-size:15px;color:var(--soft);margin:6px 0 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.alt{background:var(--paper)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-family:Poppins,Arial,sans-serif;font-weight:600;font-size:14px;color:var(--red);border-bottom:2px solid var(--ink);padding:8px 10px}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.on td{background:var(--blush)}
+td.n{white-space:nowrap}
+pre{background:#241a20;color:#f6eef1;border-radius:14px;padding:18px 20px;overflow-x:auto;margin:0 0 14px;font-size:14.5px;line-height:1.6}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:12px;align-items:center;margin:10px 0}
+.track{height:18px;background:var(--line);border-radius:9px;overflow:hidden}
+.fill{height:100%;background:var(--dim);border-radius:9px}
+.fill.top{background:var(--red)}
+.bars .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:18px;margin:8px 0 26px}
+.big div{border-top:3px solid var(--red);padding-top:10px}
+.big strong{display:block;font-family:Poppins,Arial,sans-serif;font-size:clamp(36px,5vw,52px);line-height:1;color:var(--red)}
+.big span{font-size:15px;color:var(--soft)}
+.chart{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px}
+.chart .fig{min-height:320px}
+@media(min-width:901px){.chart .fig{min-height:470px}}
+.hero-in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 48px;align-items:end}
+.facts{display:flex;gap:28px;margin:0}
+.facts div{border-left:2px solid #ffffff88;padding-left:14px}
+.facts dt{font:700 clamp(30px,4vw,44px)/1 Poppins,Arial,sans-serif}
+.facts dd{margin:4px 0 0;font-size:14px;color:#ffe9ec}
+.fired{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:18px 0 12px}
+.fired b{font-family:Poppins,Arial,sans-serif;color:var(--red);font-size:22px;display:block;margin-bottom:4px}
+.fired span{color:var(--soft);font-size:15px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-bottom:6px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:6px 9px;border-radius:8px;white-space:nowrap;opacity:0}
+.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:14px;margin-top:18px}
+.team div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px}
+.team b{display:block;font-family:Poppins,Arial,sans-serif;font-weight:600}
+.team span{font-size:14px;color:var(--soft)}
+footer{background:var(--ink);color:var(--bg);padding:28px max(5vw,16px);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:900px){.hero-in{grid-template-columns:minmax(0,1fr)}.tool .wrap{grid-template-columns:minmax(0,1fr)}.side{order:-1}.grid5{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){nav .links{display:none}table{font-size:13px}th,td{padding:6px 4px}.fig{min-height:340px}}
+@media(prefers-reduced-motion:no-preference){.ribbon{transition:stroke-dashoffset .6s ease}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><b><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="2" fill="#fff"/><rect x="2" y="6" width="20" height="5" rx="1.5" fill="#ffe3e7"/><rect x="10.5" y="6" width="3" height="15" fill="#d7263d"/></svg>Smart Gift Selector</b><span class="links"><a href="#how">How it works</a> &nbsp; <a href="#tree">Data structure</a> &nbsp; <a href="#id3">ID3</a> &nbsp; <a href="#results">Results</a> &nbsp; <a href="#team">Team</a></span></div></nav>
+
+<header class="band hero"><div class="wrap hero-in">
+<div><h1>Smart Gift Selector</h1>
+<p>Our AI course project: a small expert system that picks a gift from four answers, and shows you exactly why. Try it below.</p></div>
+<dl class="facts"><div><dt>11</dt><dd>IF-THEN rules</dd></div><div><dt>40</dt><dd>nodes in the tree</dd></div><div><dt>30</dt><dd>gifts in the catalogue</dd></div></dl>
+</div></header>
+
+<section class="band tool" id="try" aria-label="Try the gift selector"><div class="wrap">
+<div>
+<div class="q"><h3>Who is the gift for?</h3><div class="chips" data-k="recipient"></div></div>
+<div class="q"><h3>What’s the occasion?</h3><div class="chips" data-k="occasion"></div></div>
+<div class="q"><h3>What are they into?</h3><div class="chips" data-k="interest"></div></div>
+<div class="q"><h3>Budget (SAR)</h3><div class="chips" data-k="budget"></div></div>
+<button class="btn" id="rand" type="button">Surprise me</button>
+<p class="note" style="margin-top:18px">The red line is the path the program walks through the tree. Change any answer and watch it move, the highlighted rule below changes too.</p>
+</div>
+<div class="side">
+<div class="fig" id="treefig"><svg id="treesvg" role="img" aria-label="Decision tree with the chosen path highlighted"></svg></div>
+<div class="tag" aria-live="polite" id="tag"></div>
+</div>
+</div></section>
+
+<section class="band" id="how"><div class="wrap">
+<h2>How it works</h2>
+<p class="lead">Three AI techniques, all written from scratch in Python with no machine-learning libraries, plus ID3 as an extra.</p>
+<div class="grid5">
+<div class="step"><b>Step 1</b><h3>Questions</h3><p>The user answers four questions.</p></div>
+<div class="step"><b>Step 2</b><h3>Decision tree</h3><p>Each answer picks one branch, one level per question.</p></div>
+<div class="step"><b>Step 3</b><h3>Rule</h3><p>The leaf remembers which IF-THEN rule decided the gift type.</p></div>
+<div class="step"><b>Step 4</b><h3>Filtering</h3><p>Keep gifts of that type inside the budget. None? Fall back to the person’s interest.</p></div>
+<div class="step"><b>Step 5</b><h3>Top 3</h3><p>Sort by price and show up to three gifts, with the reason.</p></div>
+</div>
+</div></section>
+
+<section class="band alt" id="rules"><div class="wrap two">
+<div>
+<h2>The knowledge base</h2>
+<p>All 11 rules, checked from top to bottom. The first one whose conditions match “fires”. Specific rules come first, and the last rule has no condition, so there is always an answer.</p>
+<div class="fired" id="fired"></div>
+<p class="note">The highlighted row is the rule behind your current answer above.</p>
+</div>
+<div class="scroll"><table id="rulesTable"><thead><tr><th>#</th><th>IF</th><th>THEN</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="tree"><div class="wrap two">
+<div>
+<h2>Data structure: a decision tree</h2>
+<p>We compile the rules into an n-ary tree. Every inner node holds a question, its children sit in a dictionary keyed by the answer, and every leaf holds a gift type and the rule that produced it.</p>
+<p>With 3 questions and 3 answers each, the tree has 1 + 3 + 9 + 27 = <b>40 nodes</b>. Each root-to-leaf path is exactly one rule, and finding a gift takes 3 dictionary look-ups, O(d), however many rules there are.</p>
+</div>
+<div>
+<pre><code>class Node:
+    def __init__(self):
+        self.attribute = None  # the question
+        self.children = {}     # answer -> Node
+        self.label = None      # gift (leaves)
+        self.rule = None       # rule number</code></pre>
+<p class="note">Other structures: a list of (conditions, category) tuples for the rules, a list of dictionaries for the 30-gift catalogue, and tuples for the budget ranges.</p>
+</div>
+</div></section>
+
+<section class="band alt" id="id3"><div class="wrap two">
+<div>
+<h2>Extra: ID3 learns the tree by itself</h2>
+<p>We generated 500 examples of past choices and made 10% of them wrong on purpose. ID3 builds the tree from these examples alone, choosing at every node the question with the highest information gain:</p>
+<pre><code>Gain(S, A) = H(S) − Σ |Sv|/|S| · H(Sv)</code></pre>
+<p>It put <b>occasion</b> at the root, unlike our hand-made tree, but its 40-node tree gave the same answer as our rules in <b>100%</b> of 1,000 test cases. Majority voting at the leaves cancelled out the noise.</p>
+</div>
+<div>
+<h3 style="margin-bottom:6px">Information gain at the root</h3>
+<div class="bars" id="gainBars"></div>
+<h3 style="margin:26px 0 6px">Accuracy vs number of training examples</h3>
+<div class="bars" id="accBars"></div>
+</div>
+</div></section>
+
+<section class="band" id="results"><div class="wrap">
+<h2>The tree is 203× faster than scanning the rules</h2>
+<p class="lead">Measured in Google Colab with <code>time.perf_counter()</code>. Exact times change from run to run; the growth pattern is the point.</p>
+<div class="big">
+<div><strong>203×</strong><span>tree vs rule list, at 7 questions and 2,187 rules</span></div>
+<div><strong>32 ms</strong><span>to filter 400,000 gifts: linear, O(n)</span></div>
+<div><strong>100%</strong><span>ID3 accuracy from 500 examples on</span></div>
+</div>
+<div class="two">
+<div class="chart">
+<h3>Lookup time per query (log scale)</h3>
+<div class="legend"><span><i style="background:#f47230"></i>Rule list scan, O(R·k)</span><span><i style="background:var(--red)"></i>Decision tree, O(d)</span></div>
+<div class="fig" id="lookFig"><svg id="lookSvg" role="img" aria-label="Rule scan time rises from 1.38 to 1341 microseconds as questions go from 1 to 7, tree time from 0.71 to 6.59"></svg><div class="tip" id="tip"></div></div>
+</div>
+<div>
+<h3 style="margin-bottom:8px">Complexity</h3>
+<div class="scroll"><table>
+<thead><tr><th>Operation</th><th>Time</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Rule list scan</td><td class="n mono">O(R·k)</td><td>may test every rule, each with up to k conditions</td></tr>
+<tr><td>Tree lookup</td><td class="n mono">O(d)</td><td>one step per question</td></tr>
+<tr><td>Filtering</td><td class="n mono">O(n + m log m)</td><td>scan n gifts, sort the m that fit</td></tr>
+<tr><td>ID3 training</td><td class="n mono">O(N·a²)</td><td>scan N examples per attribute, per level</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:12px">Finding the smallest possible decision tree is NP-complete (Hyafil &amp; Rivest, 1976), which is why ID3 is greedy and never backtracks.</p>
+<h3 style="margin:22px 0 6px">Filtering time vs catalogue size</h3>
+<div class="bars" id="filtBars"></div>
+</div>
+</div>
+</div></section>
+
+<section class="band alt" id="team"><div class="wrap">
+<h2>The team</h2>
+<p class="lead">Artificial Intelligence course project, December 2026.</p>
+<div class="team">
+<div><b>Razan Faiz</b><span>444810474</span></div>
+<div><b>Raghad Hassan</b><span>444807790</span></div>
+<div><b>Tahani Ahmad</b><span>444806576</span></div>
+<div><b>Ghala Ibrahim</b><span>445804587</span></div>
+<div><b>Taif Ahmad</b><span>442811402</span></div>
+</div>
+</div></section>
+
+<footer><div class="wrap"><span>Smart Gift Selector · AI course project</span><span>Built in Python, shown here in JavaScript</span></div></footer>
+
+<script>
+{
+const VALUES={recipient:["Friend","Mother","Father"],occasion:["Birthday","Graduation","Wedding"],interest:["Books","Technology","Fashion"],budget:["50-100","100-200","200+"]};
+const ATTR=["recipient","occasion","interest"];
+const BUDGETS={"50-100":[50,100],"100-200":[100,200],"200+":[200,Infinity]};
+const RULES=[[{recipient:"Mother",occasion:"Birthday"},"Perfume"],[{recipient:"Mother",occasion:"Wedding"},"Jewelry"],[{recipient:"Friend",interest:"Technology"},"Headphones"],[{recipient:"Father",interest:"Technology"},"Smartwatch"],[{occasion:"Graduation",interest:"Fashion"},"Watch"],[{occasion:"Graduation"},"Pen Set"],[{occasion:"Wedding"},"Home Decor"],[{recipient:"Father",interest:"Fashion"},"Wallet"],[{interest:"Books"},"Book Set"],[{interest:"Fashion"},"Fashion Accessory"],[{},"Smart Gadget"]];
+const GIFTS=[["Floral Perfume Gift Box","Perfume",120,"Fashion"],["Oud Perfume","Perfume",180,"Fashion"],["Luxury Perfume","Perfume",350,"Fashion"],["Silver Necklace","Jewelry",150,"Fashion"],["Pearl Earrings","Jewelry",220,"Fashion"],["Gold Bracelet","Jewelry",450,"Fashion"],["Sports Earphones","Headphones",60,"Technology"],["Wireless Earbuds","Headphones",90,"Technology"],["Noise-Cancelling Headphones","Headphones",250,"Technology"],["Fitness Band","Smartwatch",95,"Technology"],["Smartwatch","Smartwatch",320,"Technology"],["Classic Leather Watch","Watch",190,"Fashion"],["Luxury Watch","Watch",600,"Fashion"],["Engraved Pen","Pen Set",70,"Books"],["Premium Pen Set","Pen Set",160,"Books"],["Executive Pen & Notebook Set","Pen Set",240,"Books"],["Scented Candle Set","Home Decor",75,"Fashion"],["Decorative Vase","Home Decor",140,"Fashion"],["Coffee Serving Set","Home Decor",260,"Fashion"],["Card Holder","Wallet",60,"Fashion"],["Leather Wallet","Wallet",110,"Fashion"],["Leather Journal","Book Set",55,"Books"],["Bestseller Novel Set","Book Set",85,"Books"],["Classic Literature Collection","Book Set",170,"Books"],["Tote Bag","Fashion Accessory",95,"Fashion"],["Silk Scarf","Fashion Accessory",130,"Fashion"],["Designer Handbag","Fashion Accessory",380,"Fashion"],["Power Bank","Smart Gadget",70,"Technology"],["Smart Speaker","Smart Gadget",199,"Technology"],["E-Reader","Smart Gadget",420,"Books"]].map(([name,category,price,tag])=>({name,category,price,tag}));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ruleEngine=a=>{for(let i=0;i<RULES.length;i++){const [c,cat]=RULES[i];if(Object.entries(c).every(([k,v])=>a[k]===v))return [cat,i+1]}return [null,null]};
+const ruleText=n=>{const [c,cat]=RULES[n-1];const e=Object.entries(c);return e.length?`IF ${e.map(([k,v])=>`${k} = ${v}`).join(" AND ")} THEN ${cat}`:`DEFAULT → ${cat}`};
+const filterGifts=(cat,budget,interest)=>{const [lo,hi]=BUDGETS[budget];let r=GIFTS.filter(g=>g.category===cat&&g.price>=lo&&g.price<=hi);const fb=!r.length;if(fb)r=GIFTS.filter(g=>g.tag===interest&&g.price>=lo&&g.price<=hi);return [r.sort((a,b)=>a.price-b.price).slice(0,3),fb]};
+
+let state={recipient:"Mother",occasion:"Birthday",interest:"Fashion",budget:"100-200"};
+try{const s=JSON.parse(localStorage.getItem("gift-answers")||"null");if(s&&Object.keys(VALUES).every(k=>VALUES[k].includes(s[k])))state=s}catch(e){}
+
+document.querySelectorAll(".chips").forEach(box=>{const k=box.dataset.k;box.innerHTML=VALUES[k].map((v,i)=>`<button type="button" id="q-${k}-${i}" data-v="${esc(v)}">${esc(k==="budget"?v.replace("-","–"):v)}</button>`).join("");box.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state={...state,[k]:b.dataset.v};update()})});
+document.getElementById("rand").addEventListener("click",()=>{const pick=a=>a[Math.floor(Math.random()*a.length)];state={recipient:pick(VALUES.recipient),occasion:pick(VALUES.occasion),interest:pick(VALUES.interest),budget:pick(VALUES.budget)};update()});
+
+const tbody=document.querySelector("#rulesTable tbody");
+const tsvg=document.getElementById("treesvg");
+const drawTree=()=>{
+  const W=tsvg.clientWidth,H=tsvg.clientHeight;if(!W)return;
+  const [cat]=ruleEngine(state);
+  const narrow=W<460,fs=narrow?12:14,rowH=(H-20)/7,pad=8,aw=Math.min(108,(W-2*pad)/3-10),qw=Math.min(124,aw+16);
+  const xs=i=>pad+(W-2*pad)*(i+.5)/3;
+  const qY=i=>14+rowH*(2*i)+rowH*.45, aY=i=>14+rowH*(2*i+1)+rowH*.45;
+  const short=s=>narrow?s.replace("Technology","Tech").replace("Graduation","Grad."):s;
+  let lines="",nodes="",ribbon="";
+  let px=W/2,py=qY(0);
+  ATTR.forEach((a,lvl)=>{
+    const qx=px,qy=qY(lvl);
+    nodes+=`<rect x="${Math.max(0,Math.min(W-qw,qx-qw/2))}" y="${qy-17}" width="${qw}" height="34" rx="17" fill="var(--ink)"/><text x="${Math.max(qw/2,Math.min(W-qw/2,qx))}" y="${qy+5}" text-anchor="middle" fill="var(--bg)" style="stroke:none" font-size="${fs}" font-weight="700">${a}?</text>`;
+    VALUES[a].forEach((v,i)=>{
+      const on=state[a]===v,x=xs(i),y=aY(lvl);
+      lines+=`<line x1="${qx}" y1="${qy+17}" x2="${x}" y2="${y-15}" stroke="${on?"var(--red)":"var(--dim)"}" stroke-width="${on?4:1.5}" stroke-linecap="round"/>`;
+      nodes+=`<rect x="${x-aw/2}" y="${y-15}" width="${aw}" height="30" rx="8" fill="${on?"var(--brand)":"var(--paper)"}" stroke="${on?"var(--brand)":"var(--line)"}"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="${fs}" font-weight="${on?700:600}" fill="${on?"#fff":"var(--soft)"}" style="stroke:none">${esc(short(v))}</text>`;
+      if(on){px=x;py=y}
+    });
+    if(lvl<2)lines+=`<line x1="${px}" y1="${py+15}" x2="${px}" y2="${qY(lvl+1)-17}" stroke="var(--red)" stroke-width="4" stroke-linecap="round"/>`;
+  });
+  const ly=qY(3)-4;
+  lines+=`<line x1="${px}" y1="${py+15}" x2="${W/2}" y2="${ly-18}" stroke="var(--red)" stroke-width="4" stroke-linecap="round"/>`;
+  nodes+=`<rect x="${W/2-90}" y="${ly-18}" width="180" height="40" rx="10" fill="var(--gold)"/><text x="${W/2}" y="${ly+8}" text-anchor="middle" font-size="${fs+2}" font-weight="700" fill="#241a20" style="stroke:none">${esc(cat)}</text>`;
+  tsvg.innerHTML=lines+nodes;
+};
+const treeRO=new ResizeObserver(drawTree);treeRO.observe(tsvg);
+
+const update=()=>{
+  document.querySelectorAll(".chips button").forEach(b=>b.setAttribute("aria-pressed",String(state[b.closest(".chips").dataset.k]===b.dataset.v)));
+  const [cat,rule]=ruleEngine(state);
+  const [gifts,fb]=filterGifts(cat,state.budget,state.interest);
+  document.getElementById("tag").innerHTML=`<small>Rule R${rule} fired: ${esc(ruleText(rule))}</small><h3>${esc(cat)}</h3>${fb?`<p class="note">No ${esc(cat)} in ${esc(state.budget.replace("-","–"))} SAR, so we fell back to gifts matching “${esc(state.interest)}”.</p>`:""}${gifts.length?`<ul class="gifts">${gifts.map(g=>`<li><span>${esc(g.name)}</span><span>${g.price} SAR</span></li>`).join("")}</ul>`:`<p>No gift found in this budget.</p>`}`;
+  tbody.innerHTML=RULES.map(([c,catg],i)=>{const e=Object.entries(c);return `<tr class="${i+1===rule?"on":""}"><td class="n">R${i+1}</td><td>${e.length?esc(e.map(([k,v])=>`${k} = ${v}`).join(" AND ")):"no condition (default)"}</td><td class="n">${esc(catg)}</td></tr>`}).join("");
+  document.getElementById("fired").innerHTML=`<b>R${rule} fires</b>${esc(ruleText(rule))}<br><span>The engine checked ${rule} of 11 rules before it found a match. The tree gets there in 3 steps.</span>`;
+  drawTree();
+  try{localStorage.setItem("gift-answers",JSON.stringify(state))}catch(e){}
+};
+update();
+
+const bars=(el,rows,max,fmt,topIdx)=>{document.getElementById(el).innerHTML=rows.map(([l,v],i)=>`<div class="row"><span>${esc(l)}</span><div class="track"><div class="fill ${topIdx(v,i)?"top":""}" style="width:${(v/max*100).toFixed(1)}%"></div></div><span class="v">${fmt(v)}</span></div>`).join("")};
+bars("gainBars",[["recipient",.7094],["occasion",.9628],["interest",.7149]],1,v=>v.toFixed(3),v=>v>.9);
+bars("accBars",[["20",71.0],["50",73.2],["100",91.2],["500",100],["1,000",100],["20,000",100]],100,v=>v.toFixed(1)+"%",v=>v===100);
+bars("filtBars",[["1,000",.062],["10,000",.685],["50,000",4.738],["100,000",8.299],["200,000",17.545],["400,000",32.149]],32.149,v=>v<1?v.toFixed(2)+" ms":v.toFixed(1)+" ms",(v,i)=>i===5);
+
+const D=[1,2,3,4,5,6,7],RS=[1.38,3.23,7.69,20.96,67.43,341.14,1341.24],TR=[.71,.89,1.26,1.76,2.07,5.44,6.59];
+const ls=document.getElementById("lookSvg"),tip=document.getElementById("tip");
+let geo=null;
+const drawLook=()=>{
+  const W=ls.clientWidth,H=ls.clientHeight;if(!W)return;
+  const m={l:52,r:16,t:12,b:40},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const x=d=>m.l+(d-1)/6*iw,y=v=>m.t+ih-(Math.log10(v)+.5)/4*ih;
+  let g="";
+  [1,10,100,1000].forEach(v=>{g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end" font-size="13" fill="var(--soft)">${v>=1000?"1,000":v}</text>`});
+  D.forEach(d=>{if(W>=420||d%2)g+=`<text x="${x(d)}" y="${H-18}" text-anchor="middle" font-size="13" fill="var(--soft)">${d}</text>`});
+  g+=`<text x="${m.l+iw/2}" y="${H-2}" text-anchor="middle" font-size="13" fill="var(--soft)">questions d (rules = 3^d)</text>`;
+  g+=`<text x="${m.l-8}" y="${m.t+2}" text-anchor="end" font-size="12" fill="var(--soft)">µs</text>`;
+  const path=(arr,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${arr.map((v,i)=>x(D[i])+","+y(v)).join(" ")}"/>`+arr.map((v,i)=>`<circle cx="${x(D[i])}" cy="${y(v)}" r="4.5" fill="${c}" stroke="var(--bg)" stroke-width="2"/>`).join("");
+  g+=path(RS,"#f47230")+path(TR,"var(--red)");
+  g+=`<line id="cross" y1="${m.t}" y2="${m.t+ih}" stroke="var(--soft)" stroke-dasharray="3 3" opacity="0"/>`;
+  ls.innerHTML=g;geo={x,m,iw,W};
+};
+const lookRO=new ResizeObserver(drawLook);lookRO.observe(ls);
+ls.addEventListener("pointermove",e=>{if(!geo)return;const r=ls.getBoundingClientRect(),px=e.clientX-r.left;const i=Math.max(0,Math.min(6,Math.round((px-geo.m.l)/geo.iw*6)));const cx=geo.x(D[i]);const c=ls.querySelector("#cross");c.setAttribute("x1",cx);c.setAttribute("x2",cx);c.setAttribute("opacity","1");tip.innerHTML=`d = ${D[i]} · ${Math.pow(3,D[i]).toLocaleString("en")} rules<br>Rule scan: ${RS[i].toLocaleString("en")} µs<br>Tree: ${TR[i]} µs · ${(RS[i]/TR[i]).toFixed(1)}× faster`;tip.style.opacity="1";const tw=tip.offsetWidth;tip.style.left=Math.min(Math.max(cx-tw/2,0),geo.W-tw)+"px";tip.style.top="8px"});
+ls.addEventListener("pointerleave",()=>{tip.style.opacity="0";const c=ls.querySelector("#cross");if(c)c.setAttribute("opacity","0")});
+}
+</script>
+</body>
+</html>
